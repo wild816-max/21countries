@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主要旅遊區域互動學習網</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f8fafc; }
+        
+        /* 拖放區域動畫 */
+        .drop-zone { min-height: 120px; border: 3px dashed #cbd5e0; transition: all 0.3s; background-color: rgba(255, 255, 255, 0.5); }
+        .drop-zone.active { border-color: #3b82f6; background-color: #eff6ff; transform: scale(1.02); }
+        
+        .draggable { cursor: grab; user-select: none; transition: transform 0.2s; }
+        .draggable:active { cursor: grabbing; transform: scale(0.95); }
+        
+        /* 行李箱背景 */
+        .suitcase { 
+            background-image: url('https://img.icons8.com/color/144/suitcase.png'); 
+            background-repeat: no-repeat; 
+            background-position: center 80%; 
+            padding-bottom: 60px;
+        }
+
+        /* 動畫效果 */
+        .card-enter { animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .shake { animation: shake 0.4s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* 隱藏捲軸但保持功能 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-12">
+
+<div id="app" class="max-w-5xl mx-auto p-4 md:p-8">
+    <!-- Header -->
+    <header class="text-center mb-10">
+        <h1 class="text-4xl font-extrabold text-slate-800 tracking-tight">🌍 全球旅遊大師挑戰</h1>
+        <p class="text-slate-500 mt-3 text-lg">透過互動關卡，輕鬆掌握 21 國旅遊知識</p>
+    </header>
+
+    <!-- Main Menu Area -->
+    <div id="main-menu-area">
+        <!-- 溫習筆記 Section -->
+        <section class="mb-10 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <button onclick="toggleNotes()" class="w-full flex items-center justify-between p-5 bg-slate-50 hover:bg-slate-100 transition">
+                <span class="text-lg font-bold text-slate-700 flex items-center">
+                    <span class="mr-2">📖</span> 考前必讀：21 國溫習筆記
+                </span>
+                <span id="note-icon" class="text-slate-400 transition-transform">▼</span>
+            </button>
+            <div id="study-notes" class="hidden border-t border-slate-100">
+                <div class="overflow-x-auto max-h-[400px] overflow-y-auto no-scrollbar">
+                    <table class="w-full text-sm text-left text-slate-600">
+                        <thead class="bg-slate-50 sticky top-0">
+                            <tr>
+                                <th class="p-3 border-b">國家</th>
+                                <th class="p-3 border-b">首都</th>
+                                <th class="p-3 border-b">語言</th>
+                                <th class="p-3 border-b">宗教</th>
+                                <th class="p-3 border-b">貨幣</th>
+                                <th class="p-3 border-b">氣候</th>
+                            </tr>
+                        </thead>
+                        <tbody id="notes-body"></tbody>
+                    </table>
+                </div>
+                <div class="p-3 bg-blue-50 text-blue-600 text-xs text-center font-medium">
+                    提示：點擊下方的挑戰開始遊戲！
+                </div>
+            </div>
+        </section>
+
+        <!-- Game Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div onclick="startGame(1)" class="group bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition-all cursor-pointer border-b-8 border-blue-400 hover:-translate-y-1">
+                <div class="text-5xl mb-6 group-hover:scale-110 transition-transform">🧩</div>
+                <h2 class="text-2xl font-bold mb-3 text-slate-800">基礎配對</h2>
+                <p class="text-slate-500 leading-relaxed">適合初學者！練習國家、首都與貨幣的對應關係。共 10 關。</p>
+            </div>
+            <div onclick="startGame(2)" class="group bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition-all cursor-pointer border-b-8 border-emerald-400 hover:-translate-y-1">
+                <div class="text-5xl mb-6 group-hover:scale-110 transition-transform">🧳</div>
+                <h2 class="text-2xl font-bold mb-3 text-slate-800">進階配對</h2>
+                <p class="text-slate-500 leading-relaxed">考驗細節！為每個國家準備正確的旅遊貼紙。共 21 關。</p>
+            </div>
+            <div onclick="startGame(3)" class="group bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition-all cursor-pointer border-b-8 border-purple-400 hover:-translate-y-1">
+                <div class="text-5xl mb-6 group-hover:scale-110 transition-transform">🕵️</div>
+                <h2 class="text-2xl font-bold mb-3 text-slate-800">終極挑戰</h2>
+                <p class="text-slate-500 leading-relaxed">實戰模擬！根據旅客模糊的需求找出正確目的地。共 10 關。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div id="game-container" class="hidden bg-white p-8 rounded-3xl shadow-2xl relative min-h-[550px] border border-slate-100">
+        <div class="flex justify-between items-center mb-8 border-b pb-4">
+            <button onclick="showMenu()" class="text-slate-400 hover:text-slate-800 flex items-center font-medium transition">
+                <span class="mr-1">⬅</span> 退出
+            </button>
+            <div id="game-progress-text" class="px-4 py-1 bg-slate-100 rounded-full text-slate-600 font-bold text-sm"></div>
+        </div>
+        <div id="game-content"></div>
+    </div>
+</div>
+
+<script>
+const countryData = [
+    { continent: "亞洲", name: "中國", capital: "北京", cities: ["上海", "杭州", "西安"], tz: "UTC+08", lang: "普通話", religion: "N/A", climate: "溫帶/亞熱帶氣候", currency: "人民幣 (CNY)", resources: "歷史建築/自然風景" },
+    { continent: "亞洲", name: "馬來西亞", capital: "吉隆坡", cities: ["馬六甲", "檳城"], tz: "UTC+08", lang: "馬來語", religion: "伊斯蘭教", climate: "熱帶雨林氣候", currency: "零吉 (MYR)", resources: "自然風景/現代建築" },
+    { continent: "亞洲", name: "泰國", capital: "曼谷", cities: ["布吉", "芭堤雅", "清邁"], tz: "UTC+07", lang: "泰語", religion: "佛教", climate: "熱帶季風氣候", currency: "泰銖 (THB)", resources: "文化/景點/娛樂" },
+    { continent: "中東", name: "沙特阿拉伯", capital: "利雅德", cities: ["麥加"], tz: "UTC+03", lang: "阿拉伯語", religion: "伊斯蘭教", climate: "熱帶沙漠氣候", currency: "沙特阿拉伯里亞爾 (SAR)", resources: "生態/文化/潛水" },
+    { continent: "中東", name: "埃及", capital: "開羅", cities: ["洪加達"], tz: "UTC+02", lang: "阿拉伯語", religion: "伊斯蘭教", climate: "熱帶沙漠氣候", currency: "埃及鎊 (EGP)", resources: "文化景點/歷史遺址" },
+    { continent: "中東", name: "阿聯酋", capital: "阿布扎比", cities: ["杜拜"], tz: "UTC+04", lang: "阿拉伯語", religion: "伊斯蘭教", climate: "亞熱帶乾旱氣候", currency: "迪拉姆 (AED)", resources: "沙漠/清真寺/商場" },
+    { continent: "歐洲", name: "法國", capital: "巴黎", cities: ["尼斯", "康城"], tz: "UTC+01", lang: "法語", religion: "天主教", climate: "海洋性/大陸性", currency: "歐元 (EUR)", resources: "歷史建築/藝術/葡萄園" },
+    { continent: "歐洲", name: "意大利", capital: "羅馬", cities: ["米蘭"], tz: "UTC+01", lang: "意大利語", religion: "天主教", climate: "地中海型氣候", currency: "歐元 (EUR)", resources: "文化活動/滑雪" },
+    { continent: "歐洲", name: "西班牙", capital: "馬德里", cities: ["巴塞隆拿"], tz: "UTC+01", lang: "西班牙語", religion: "天主教", climate: "海洋性/地中海型", currency: "歐元 (EUR)", resources: "藝術博物館/海灘" },
+    { continent: "非洲", name: "摩洛哥", capital: "拉巴特", cities: ["馬拉喀什"], tz: "UTC+0", lang: "阿拉伯文", religion: "伊斯蘭教", climate: "地中海型", currency: "迪拉姆 (MAD)", resources: "文化/歷史遺址" },
+    { continent: "非洲", name: "南非", capital: "普利托里亞", cities: ["約翰內斯堡", "開普敦"], tz: "UTC+02", lang: "英語/南非荷蘭語", religion: "基督教/天主教", climate: "地中海/亞熱帶", currency: "南非蘭特 (ZAR)", resources: "自然與野生動物/探險" },
+    { continent: "非洲", name: "突尼斯", capital: "突尼斯", cities: ["開羅安"], tz: "UTC+01", lang: "阿拉伯語", religion: "伊斯蘭教", climate: "溫帶/荒漠", currency: "突尼斯第納爾 (TND)", resources: "歷史遺蹟/海灘" },
+    { continent: "北美洲", name: "美國", capital: "華盛頓", cities: ["紐約", "三藩市"], tz: "UTC-05 to -10", lang: "英語", religion: "基督教/天主教", climate: "多樣氣候", currency: "美元 (USD)", resources: "文化/自然/娛樂" },
+    { continent: "北美洲", name: "墨西哥", capital: "墨西哥城", cities: ["坎昆"], tz: "UTC-06 to -08", lang: "西班牙語", religion: "天主教", climate: "熱帶沙漠/雨林", currency: "墨西哥比索 (MXN)", resources: "文化景點/海灘" },
+    { continent: "北美洲", name: "加拿大", capital: "渥太華", cities: ["溫哥華"], tz: "UTC-03 to -08", lang: "英語/法語", religion: "基督教/天主教", climate: "大陸性氣候", currency: "加拿大元 (CAD)", resources: "自然風景/消閒" },
+    { continent: "南美洲", name: "巴西", capital: "巴西利亞", cities: ["聖保羅", "里約熱內盧"], tz: "UTC-02 to -04", lang: "葡萄牙語", religion: "天主教", climate: "熱帶氣候", currency: "巴西雷亞爾 (BRL)", resources: "亞馬遜河/嘉年華" },
+    { continent: "南美洲", name: "阿根廷", capital: "布宜諾斯艾利斯", cities: ["科爾多瓦"], tz: "UTC-03", lang: "西班牙語", religion: "天主教", climate: "熱帶/寒帶", currency: "阿根廷比索 (ARS)", resources: "自然景點/文化" },
+    { continent: "南美洲", name: "智利", capital: "聖地牙哥", cities: ["復活島"], tz: "UTC-04", lang: "西班牙語", religion: "天主教", climate: "海洋性/地中海", currency: "智利比索 (CLP)", resources: "安第斯山脈/冰川" },
+    { continent: "大洋洲", name: "澳洲", capital: "坎培拉", cities: ["悉尼"], tz: "UTC+08 to +10", lang: "英語", religion: "基督教", climate: "乾旱/熱帶", currency: "澳元 (AUD)", resources: "自然景點/原住民文化" },
+    { continent: "大洋洲", name: "新西蘭", capital: "威靈頓", cities: ["奧克蘭"], tz: "UTC+12", lang: "英語/毛利語", religion: "基督教", climate: "溫帶海洋性", currency: "紐元 (NZD)", resources: "自然風景" },
+    { continent: "大洋洲", name: "巴布亞新幾內亞", capital: "莫爾茲比港", cities: ["萊城"], tz: "UTC+10", lang: "英語/皮欽語", religion: "N/A", climate: "赤道氣候", currency: "基納 (PGK)", resources: "探險/部落文化" }
+];
+
+let gameState = {
+    currentStep: 0,
+    maxSteps: 10,
+    gameType: 0
+};
+
+// 切換筆記顯示
+function toggleNotes() {
+    const notes = document.getElementById('study-notes');
+    const icon = document.getElementById('note-icon');
+    const isHidden = notes.classList.contains('hidden');
+    notes.classList.toggle('hidden');
+    icon.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+
+// 填充筆記內容
+function initNotes() {
+    const body = document.getElementById('notes-body');
+    body.innerHTML = countryData.map(c => `
+        <tr class="border-b hover:bg-slate-50 transition">
+            <td class="p-3 font-bold text-slate-800">${c.name}</td>
+            <td class="p-3">${c.capital}</td>
+            <td class="p-3">${c.lang}</td>
+            <td class="p-3">${c.religion}</td>
+            <td class="p-3">${c.currency}</td>
+            <td class="p-3">${c.climate}</td>
+        </tr>
+    `).join('');
+}
+
+function showMenu() {
+    document.getElementById('main-menu-area').classList.remove('hidden');
+    document.getElementById('game-container').classList.add('hidden');
+}
+
+function startGame(type) {
+    gameState.gameType = type;
+    gameState.currentStep = 0;
+    gameState.maxSteps = type === 2 ? 21 : 10;
+    
+    document.getElementById('main-menu-area').classList.add('hidden');
+    document.getElementById('game-container').classList.remove('hidden');
+    loadLevel();
+}
+
+function loadLevel() {
+    const content = document.getElementById('game-content');
+    const progressText = document.getElementById('game-progress-text');
+    content.innerHTML = '';
+    progressText.innerText = `進度: ${gameState.currentStep + 1} / ${gameState.maxSteps}`;
+
+    if (gameState.gameType === 1) renderLevel1(content);
+    else if (gameState.gameType === 2) renderLevel2(content);
+    else if (gameState.gameType === 3) renderLevel3(content);
+}
+
+// 關卡一：基礎配對
+function renderLevel1(container) {
+    const subset = [...countryData].sort(() => 0.5 - Math.random()).slice(0, 5);
+    const useCurrency = Math.random() > 0.5;
+    
+    const title = document.createElement('h3');
+    title.className = "text-2xl font-bold mb-8 text-center text-slate-700";
+    title.innerText = `⚡ 快速配對：國家 ↔ ${useCurrency ? '貨幣' : '首都'}`;
+    container.appendChild(title);
+
+    const gameBox = document.createElement('div');
+    gameBox.className = "flex flex-col md:flex-row justify-between gap-12 max-w-2xl mx-auto";
+    
+    let selectedLeft = null;
+    let selectedBtn = null;
+    let matches = 0;
+
+    const leftCol = document.createElement('div');
+    leftCol.className = "flex flex-col gap-4 w-full md:w-1/2";
+    subset.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = "p-4 border-2 border-slate-200 rounded-xl bg-white hover:border-blue-400 hover:bg-blue-50 transition-all text-center font-bold shadow-sm";
+        btn.innerText = item.name;
+        btn.onclick = () => {
+            if (btn.disabled) return;
+            document.querySelectorAll('.left-btn').forEach(b => b.classList.remove('border-blue-500', 'bg-blue-100', 'ring-4', 'ring-blue-100'));
+            btn.classList.add('border-blue-500', 'bg-blue-100', 'ring-4', 'ring-blue-100');
+            selectedLeft = item.name;
+            selectedBtn = btn;
+        };
+        btn.classList.add('left-btn');
+        leftCol.appendChild(btn);
+    });
+
+    const rightCol = document.createElement('div');
+    rightCol.className = "flex flex-col gap-4 w-full md:w-1/2";
+    const rightItems = subset.map(c => ({ name: c.name, val: useCurrency ? c.currency : c.capital })).sort(() => 0.5 - Math.random());
+    
+    rightItems.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = "p-4 border-2 border-slate-200 rounded-xl bg-white hover:border-emerald-400 hover:bg-emerald-50 transition-all text-center font-bold shadow-sm";
+        btn.innerText = item.val;
+        btn.onclick = () => {
+            if (!selectedLeft || btn.disabled) return;
+            if (selectedLeft === item.name) {
+                // 正確
+                btn.className = "p-4 border-2 border-emerald-500 bg-emerald-500 text-white rounded-xl shadow-inner cursor-default card-enter font-bold";
+                btn.disabled = true;
+                selectedBtn.className = "p-4 border-2 border-emerald-500 bg-emerald-500 text-white rounded-xl shadow-inner cursor-default card-enter font-bold";
+                selectedBtn.disabled = true;
+                selectedLeft = null;
+                matches++;
+                if (matches === 5) setTimeout(nextStep, 600);
+            } else {
+                // 錯誤
+                btn.classList.add('border-red-500', 'shake');
+                setTimeout(() => btn.classList.remove('border-red-500', 'shake'), 400);
+            }
+        };
+        rightCol.appendChild(btn);
+    });
+
+    gameBox.appendChild(leftCol);
+    gameBox.appendChild(rightCol);
+    container.appendChild(gameBox);
+}
+
+// 關卡二：行李箱進階
+function renderLevel2(container) {
+    const country = countryData[gameState.currentStep];
+    const title = document.createElement('h3');
+    title.className = "text-2xl font-extrabold mb-2 text-center text-slate-800";
+    title.innerText = country.name;
+    container.appendChild(title);
+
+    const desc = document.createElement('p');
+    desc.className = "text-center text-slate-500 mb-8";
+    desc.innerText = "請拖曳正確的標籤至行李箱內";
+    container.appendChild(desc);
+
+    const labels = [
+        country.capital, 
+        country.tz, 
+        country.lang, 
+        country.religion,
+        country.currency
+    ].filter(v => v !== "N/A" && v !== "");
+    
+    const distractors = countryData
+        .filter(c => c.name !== country.name)
+        .sort(() => 0.5 - Math.random())
+        .slice(0, 3)
+        .map(c => c.capital);
+    
+    const allOptions = [...labels, ...distractors].sort(() => 0.5 - Math.random());
+
+    const optionsBox = document.createElement('div');
+    optionsBox.className = "flex flex-wrap gap-3 justify-center mb-12 min-h-[100px]";
+    allOptions.forEach(opt => {
+        const span = document.createElement('div');
+        span.className = "draggable bg-white px-5 py-2 border-2 border-slate-200 rounded-full shadow-sm text-sm font-bold text-slate-700 hover:border-blue-400 hover:shadow-md transition-all";
+        span.draggable = true;
+        span.innerText = opt;
+        span.ondragstart = (e) => {
+            e.dataTransfer.setData('text', opt);
+            span.classList.add('opacity-40');
+        };
+        span.ondragend = () => span.classList.remove('opacity-40');
+        optionsBox.appendChild(span);
+    });
+    container.appendChild(optionsBox);
+
+    const suitcase = document.createElement('div');
+    suitcase.className = "suitcase drop-zone w-full max-w-md mx-auto flex flex-wrap gap-2 p-8 justify-center rounded-3xl shadow-inner border-4";
+    suitcase.ondragover = (e) => { e.preventDefault(); suitcase.classList.add('active'); };
+    suitcase.ondragleave = () => suitcase.classList.remove('active');
+    suitcase.ondrop = (e) => {
+        e.preventDefault();
+        suitcase.classList.remove('active');
+        const val = e.dataTransfer.getData('text');
+        if (labels.includes(val)) {
+            const tag = document.createElement('div');
+            tag.className = "bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold card-enter shadow-lg border border-blue-400";
+            tag.innerText = val;
+            suitcase.appendChild(tag);
+            
+            // 移除原本標籤
+            Array.from(optionsBox.children).find(c => c.innerText === val)?.remove();
+            
+            const currentTags = Array.from(suitcase.querySelectorAll('.bg-blue-600')).length;
+            if (currentTags === labels.length) {
+                suitcase.classList.add('border-emerald-400', 'bg-emerald-50');
+                setTimeout(nextStep, 1000);
+            }
+        } else {
+            suitcase.classList.add('shake', 'border-red-300');
+            setTimeout(() => suitcase.classList.remove('shake', 'border-red-300'), 500);
+        }
+    };
+    container.appendChild(suitcase);
+}
+
+// 關卡三：終極挑戰
+function renderLevel3(container) {
+    const scenarios = [
+        { q: "W先生：希望前往一個用葡萄牙語的天主教國家，再去一個說阿拉伯語的沙漠氣候城市。", a: ["巴西", "沙特阿拉伯"] },
+        { q: "L小姐：想去一個用人民幣的溫帶氣候國家看歷史建築，接著去一個說法語的大陸性氣候國家參觀葡萄園。", a: ["中國", "法國"] },
+        { q: "K先生：計畫先去大洋洲體驗原住民文化，再飛往北美洲那個同時使用英語和法語的國家。", a: ["澳洲", "加拿大"] },
+        { q: "S小姐：想去一個地中海氣候並以歐元支付的藝術之國（非西班牙），再去一個伊斯蘭教為主的非洲古蹟之國。", a: ["意大利", "摩洛哥"] },
+        { q: "M先生：想在紅海潛水（說阿拉伯語），然後去東南亞那個擁有布吉和清邁美景的佛教國家。", a: ["沙特阿拉伯", "泰國"] },
+        { q: "J先生：想去那個橫跨多個時區、使用美元的文化大國，隨後前往南美洲看冰川和復活島。", a: ["美國", "智利"] },
+        { q: "H小姐：要去一個說馬來語、有現代建築的熱帶國家，最後去那個使用新元、有毛利文化的島國。", a: ["馬來西亞", "新西蘭"] },
+        { q: "P先生：要去一個非洲最南端、有野生動物的國家，再去一個中東的人造景點之都（杜拜所在地）。", a: ["南非", "阿聯酋"] },
+        { q: "T先生：想去那個使用比索、有嘉年華氛圍的南美大國，再飛去埃及看金字塔。", a: ["阿根廷", "埃及"] },
+        { q: "B小姐：想去地中海氣候的西班牙看博物館，再去非洲看歷史遺蹟和海灘（突尼斯）。", a: ["西班牙", "突尼斯"] }
+    ];
+
+    const currentScenario = scenarios[gameState.currentStep % scenarios.length];
+    
+    const questBox = document.createElement('div');
+    questBox.className = "bg-purple-50 p-8 rounded-3xl mb-10 border-2 border-purple-100 text-purple-900 shadow-sm relative";
+    questBox.innerHTML = `
+        <div class="absolute -top-4 -left-4 text-4xl">💬</div>
+        <p class="italic text-xl font-medium leading-relaxed">"${currentScenario.q}"</p>
+    `;
+    container.appendChild(questBox);
+
+    const selectTitle = document.createElement('p');
+    selectTitle.className = "text-center font-bold text-slate-400 uppercase tracking-widest text-sm mb-6";
+    selectTitle.innerText = "請點擊地圖標籤（依序）：";
+    container.appendChild(selectTitle);
+
+    let selected = [];
+    const btnGrid = document.createElement('div');
+    btnGrid.className = "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3";
+    
+    countryData.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = "p-3 text-sm border-2 border-slate-100 rounded-xl bg-white hover:border-purple-300 hover:bg-purple-50 transition-all font-bold shadow-sm truncate";
+        btn.innerText = c.name;
+        btn.onclick = () => {
+            if (btn.disabled) return;
+            selected.push(c.name);
+            btn.className = "p-3 text-sm border-2 border-purple-600 bg-purple-600 text-white rounded-xl shadow-lg cursor-default font-bold scale-95";
+            btn.disabled = true;
+
+            if (selected.length === 2) {
+                const isCorrect = selected.every(val => currentScenario.a.includes(val));
+                if (isCorrect) {
+                    setTimeout(nextStep, 800);
+                } else {
+                    btn.classList.add('bg-red-500', 'border-red-500', 'shake');
+                    setTimeout(() => {
+                        alert("組合錯誤！請再次閱讀旅客的需求。");
+                        loadLevel();
+                    }, 500);
+                }
+            }
+        };
+        btnGrid.appendChild(btn);
+    });
+    container.appendChild(btnGrid);
+}
+
+function nextStep() {
+    gameState.currentStep++;
+    if (gameState.currentStep >= gameState.maxSteps) {
+        showSuccess();
+    } else {
+        loadLevel();
+    }
+}
+
+function showSuccess() {
+    const content = document.getElementById('game-content');
+    content.innerHTML = `
+        <div class="text-center py-16 card-enter">
+            <div class="text-8xl mb-8">🏆</div>
+            <h2 class="text-4xl font-black text-slate-800 mb-4">挑戰成功！</h2>
+            <p class="text-xl text-slate-500 mb-10">太棒了！你展現了卓越的全球旅遊地理知識。</p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="startGame(${gameState.gameType})" class="bg-blue-600 text-white px-10 py-4 rounded-full hover:bg-blue-700 transition font-bold shadow-xl">再玩一次</button>
+                <button onclick="showMenu()" class="bg-slate-800 text-white px-10 py-4 rounded-full hover:bg-slate-900 transition font-bold shadow-xl">返回主頁</button>
+            </div>
+        </div>
+    `;
+}
+
+window.onload = () => {
+    initNotes();
+};
+</script>
+</body>
+</html>
